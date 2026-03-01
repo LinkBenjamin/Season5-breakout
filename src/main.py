@@ -6,6 +6,7 @@ import sys
 from screens.menu import MainMenu
 from screens.game_window import GameWindow
 from screens.win_screen import WinScreen
+from screens.load_window import FileDialog
 
 CONFIG_FILE_PATH = "app_config.json"
 logger = None
@@ -38,11 +39,11 @@ def main_menu_screen(screen, config):
     response = menu.run() # This blocks until a choice is made
     return response
 
-def play_game_screen(screen, config):
+def play_game_screen(screen, config, data=None):
     """
     Creates the game play screen and allows the player to play.
     """
-    game = GameWindow(screen, config)
+    game = GameWindow(screen, config, data)
     response = game.run() # This blocks until the game ends, either via save or game-over
     return response
 
@@ -50,6 +51,22 @@ def show_win_screen(screen, config):
     win = WinScreen(screen, config)
     response = win.run()
     return response
+
+def load_game():
+    fd = FileDialog()
+    path = fd.open_file(title="Load Game", filetypes=[("Save Files", "*.save"),("All Files", "*.*")])
+    data = None
+    if path:
+        with open(path, "r", encoding='utf-8') as f:
+            data = f.read()
+    number = None
+    if data:
+        try:
+            number = int(data)
+        except ValueError:
+            print("Failed to read file data.")
+            number = 1
+    return number
 
 def main():
     game_playing = True
@@ -71,12 +88,21 @@ def main():
         menu_selection = main_menu_screen(screen, config)
         logger.debug(f"Menu Selection: {menu_selection}")
 
+        response = ''
+
         match menu_selection:
             case 'new':
                 logger.debug("Matched 'new'")
                 response = play_game_screen(screen, config)
                 if 'WIN' in response:
                     show_win_screen(screen, config)
+            case 'load':
+                logger.debug("Matched 'load'")
+                data = load_game()
+                if data:
+                    response = play_game_screen(screen=screen, config=config, data=data)
+                    if 'WIN' in response:
+                        show_win_screen(screen, config)
             case 'quit':
                 logger.debug("Matched 'quit'")
                 game_playing = False
