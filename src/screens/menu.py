@@ -20,6 +20,7 @@ class MainMenu:
 
         self.menu_items = [
             {'label': 'New Game', 'action':'new'},
+            {'label': 'Load Game', 'action': 'load'},
             {'label': 'Quit', 'action':'quit'}
         ]
 

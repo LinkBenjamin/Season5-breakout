@@ -3,11 +3,12 @@ import logging
 from core.paddle import Paddle
 from core.ball import Ball
 from core.level import Level
+from screens.load_window import FileDialog
 import math
 import random
 
 class GameWindow:
-    def __init__(self, screen, config):
+    def __init__(self, screen, config, data=None):
         self.config = config
         self.screen = screen
         self.logger = logging.getLogger(self.__class__.__name__)
@@ -28,7 +29,7 @@ class GameWindow:
         self.default_ball_color = config.get('game', {}).get('default_ball_color',[255,0,0])
 
         self.brick_color = config.get('game', {}).get('brick_color',[100,100,100])
-        self.bricks = self.load_level(1)
+        self.bricks = self.load_level(data) if data else self.load_level(1)
 
     def check_collision_side(self, ball, brick):
         dr = abs(ball.right - brick.left)
@@ -80,12 +81,38 @@ class GameWindow:
 
         return (new_vel_x, new_vel_y)
 
+    def save(self):
+        self.logger.debug("SAVE")
+        fd = FileDialog()
+
+        path = fd.save_file(
+            title="Save Game",
+            defaultextension=".save",
+            filetypes=[
+                ("Save Files", "*.save"),
+                ("All Files", "*.*")
+            ]
+        )
+        
+        if path:
+            self.logger.info(f"Save game to: {path}")
+
+            with open(path, "w") as f:
+                f.write(str(self.current_level))
+            return False
+        else:
+            self.logger.debug("User cancelled save.")
+            return True
+
     def run(self):
         running = True
         pygame.mouse.set_visible(False)
         self.logger.debug("Started the GameWindow successfully")
         while running:
             for event in pygame.event.get():
+                if event.type == pygame.KEYUP:
+                    if event.key == pygame.K_s:
+                        running = self.save()
                 if event.type == pygame.MOUSEBUTTONUP:
                     self.logger.debug(f"Detected Mouse UP: len(self.balls)={len(self.balls)}, vel_x={self.balls[0].vel_x}, vel_y={self.balls[0].vel_y}")
                     if len(self.balls) == 1 and self.balls[0].vel_x == 0 and self.balls[0].vel_y == 0:
