@@ -2,14 +2,21 @@ import logging
 from pathlib import Path
 from pygame import Rect
 from core.brick import Brick
+import sys
+import os
 
 class Level:
     def __init__(self, level, screen_width, screen_height, config):
         self.config = config
+
+        if getattr(sys, 'frozen', False):
+            base_path = Path(sys._MEIPASS)
+        else:
+            current_file = Path(__file__).resolve()
+            base_path = current_file.parents[2]
+
         self.logger = logging.getLogger(__class__.__name__)
-        current_file = Path(__file__).resolve()
-        self.project_root = current_file.parents[2]
-        self.levels_dir = self.project_root / "assets" / "levels"
+        self.levels_dir = base_path / "assets" / "levels"
         self.level_file = self.levels_dir / f"level-{level}.txt"
         self.width = screen_width
         self.height = screen_height

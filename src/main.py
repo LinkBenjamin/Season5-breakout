@@ -2,7 +2,7 @@ import logging
 import json
 import pygame
 import sys
-
+import os
 from screens.menu import MainMenu
 from screens.game_window import GameWindow
 from screens.win_screen import WinScreen
@@ -29,7 +29,28 @@ def configure_logging(config):
 
 def load_app_config(filename):
     with open(filename, 'r', encoding='utf-8') as f:
-        return json.load(f)
+        config = json.load(f)
+    
+    # If running in PyInstaller, fix asset paths to use the
+    # bundled data directory
+    if getattr(sys, 'frozen', False):
+        _fix_asset_paths(config, sys._MEIPASS)
+
+    return config
+
+def _fix_asset_paths(obj, base_path):
+    if isinstance(obj, dict):
+        for key, value in obj.items():
+            if isinstance(value, str) and value.startswith('assets/'):
+                obj[key] = os.path.join(base_path, value)
+            elif isinstance(value, (dict, list)):
+                _fix_asset_paths(value, base_path)
+    elif isinstance(obj,list):
+        for i, item in enumerate(obj):
+            if isinstance(item,str) and item.startswith('assets/'):
+                obj[i] = os.path.join(base_path,item)
+            elif isinstance(item, (dict, list)):
+                _fix_asset_paths(item, base_path)
 
 def main_menu_screen(screen, config):
     """
@@ -71,7 +92,11 @@ def load_game():
 def main():
     game_playing = True
 
-    config = load_app_config(CONFIG_FILE_PATH)
+    config_path = CONFIG_FILE_PATH
+    if getattr(sys,'frozen', False):
+        config_path = os.path.join(sys._MEIPASS, CONFIG_FILE_PATH)
+
+    config = load_app_config(config_path)
     configure_logging(config.get("logging"))
 
     logger = logging.getLogger("main")
